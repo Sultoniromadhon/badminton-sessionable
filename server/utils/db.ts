@@ -8,7 +8,7 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   const config = useRuntimeConfig()
-  const uri = config.mongodbUri
+  const uri = config.mongodbUri || process.env.MONGODB_URI
 
   if (!uri) {
     throw new Error('MONGODB_URI is not defined in runtimeConfig.')

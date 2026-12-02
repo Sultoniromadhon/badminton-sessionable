@@ -24,32 +24,12 @@ interface Session {
   groups: Group[]
 }
 
-const MASTER_ROSTER_KEY = 'badminapp_master_roster'
+const getDefaultMasterGroups = (): Group[] => [
+  { tier: 'Main Keras', shuttlecocks: 0, players: [] },
+  { tier: 'Main Sedang', shuttlecocks: 0, players: [] },
+  { tier: 'Perempuan', shuttlecocks: 0, players: [] },
+]
 
-const getMasterGroups = (): Group[] => {
-  if (import.meta.client) {
-    const saved = localStorage.getItem(MASTER_ROSTER_KEY)
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved) as Group[]
-        return parsed.map((g) => ({
-          tier: g.tier,
-          shuttlecocks: g.shuttlecocks || 0,
-          players: (g.players || []).map((p) => ({ name: p.name, isPaid: false })),
-        }))
-      } catch {
-        // fallback to default
-      }
-    }
-  }
-  return [
-    { tier: 'Main Keras', shuttlecocks: 0, players: [] },
-    { tier: 'Main Sedang', shuttlecocks: 0, players: [] },
-    { tier: 'Perempuan', shuttlecocks: 0, players: [] },
-  ]
-}
-
-const LOCK_PASSWORD_KEY = 'badminapp_lock_password'
 const UNLOCKED_SESSION_KEY = 'badminapp_unlocked'
 
 const isUnlocked = ref(false)
@@ -58,23 +38,33 @@ const lockError = ref('')
 const newMasterPassword = ref('')
 const passwordSavedMsg = ref('')
 
-const getStoredPassword = (): string => {
-  if (import.meta.client) {
-    return localStorage.getItem(LOCK_PASSWORD_KEY) || 'pbcra'
-  }
-  return 'pbcra'
+const hashPassword = async (text: string): Promise<string> => {
+  const data = new TextEncoder().encode(text)
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
 }
 
-const unlockApp = () => {
-  if (lockPasswordInput.value === getStoredPassword()) {
-    isUnlocked.value = true
-    lockError.value = ''
-    lockPasswordInput.value = ''
-    if (import.meta.client) {
-      sessionStorage.setItem(UNLOCKED_SESSION_KEY, '1')
+const unlockApp = async () => {
+  try {
+    const inputHash = await hashPassword(lockPasswordInput.value)
+    const res = await $fetch<{ ok: boolean }>('/api/settings/password', {
+      method: 'POST',
+      body: { passwordHash: inputHash },
+    })
+    if (res?.ok) {
+      isUnlocked.value = true
+      lockError.value = ''
+      lockPasswordInput.value = ''
+      if (import.meta.client) {
+        sessionStorage.setItem(UNLOCKED_SESSION_KEY, '1')
+      }
+    } else {
+      lockError.value = 'Password salah. Coba lagi.'
     }
-  } else {
-    lockError.value = 'Password salah. Coba lagi.'
+  } catch {
+    lockError.value = 'Gagal memverifikasi password.'
   }
 }
 
@@ -85,27 +75,54 @@ const lockApp = () => {
   }
 }
 
-const updateMasterPassword = () => {
+const updateMasterPassword = async () => {
   const pwd = newMasterPassword.value.trim()
   if (!pwd) return
-  if (import.meta.client) {
-    localStorage.setItem(LOCK_PASSWORD_KEY, pwd)
+  try {
+    const hashed = await hashPassword(pwd)
+    await $fetch('/api/settings/password', {
+      method: 'PUT',
+      body: { passwordHash: hashed },
+    })
+    newMasterPassword.value = ''
+    passwordSavedMsg.value = 'Password berhasil diperbarui.'
+    setTimeout(() => {
+      passwordSavedMsg.value = ''
+    }, 2500)
+  } catch {
+    passwordSavedMsg.value = 'Gagal menyimpan password.'
   }
-  newMasterPassword.value = ''
-  passwordSavedMsg.value = 'Password berhasil diperbarui.'
-  setTimeout(() => {
-    passwordSavedMsg.value = ''
-  }, 2500)
 }
 const activeTab = ref<'session' | 'master'>('session')
 const showNewSessionModal = ref(false)
-const masterGroups = ref<Group[]>(getMasterGroups())
+const masterGroups = ref<Group[]>(getDefaultMasterGroups())
 const newTierName = ref('')
 const masterNewPlayerNames = ref<Record<string, string>>({})
 
-const saveMasterToStorage = () => {
-  if (!import.meta.client) return
-  localStorage.setItem(MASTER_ROSTER_KEY, JSON.stringify(masterGroups.value))
+const loadMasterGroups = async () => {
+  try {
+    const res = await $fetch<{ groups: Group[] | null }>('/api/settings/master')
+    if (Array.isArray(res?.groups)) {
+      masterGroups.value = res.groups.map((g) => ({
+        tier: g.tier,
+        shuttlecocks: g.shuttlecocks || 0,
+        players: (g.players || []).map((p) => ({ name: p.name, isPaid: false })),
+      }))
+    }
+  } catch {
+    // keep default
+  }
+}
+
+const saveMasterToStorage = async () => {
+  try {
+    await $fetch('/api/settings/master', {
+      method: 'PUT',
+      body: { groups: masterGroups.value },
+    })
+  } catch (err) {
+    console.error('Failed to save master groups:', err)
+  }
 }
 
 const addMasterTier = () => {
@@ -430,16 +447,16 @@ const removePlayer = (tier: TierName, index: number) => {
   }
 }
 
-const bgImageUrl = ref('/images/pb-cra.jpg')
+const bgImageUrl = ref('')
 const isUploadingBg = ref(false)
 const bgFileInput = ref<HTMLInputElement | null>(null)
 
 const loadBgImage = async () => {
   try {
     const res = await $fetch<{ url: string }>('/api/settings/bg')
-    if (res?.url) bgImageUrl.value = res.url
+    bgImageUrl.value = res?.url || '/images/pb-cra.jpg'
   } catch {
-    // keep default
+    bgImageUrl.value = '/images/pb-cra.jpg'
   }
 }
 
@@ -494,6 +511,7 @@ onMounted(() => {
     isUnlocked.value = true
   }
   loadBgImage()
+  loadMasterGroups()
   fetchSessions()
 })
 </script>
@@ -507,6 +525,7 @@ onMounted(() => {
     <div class="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
       <div class="relative h-52 w-full bg-slate-100">
         <img
+          v-if="bgImageUrl"
           :src="bgImageUrl"
           alt="PB CRA"
           class="h-full w-full object-cover"

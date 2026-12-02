@@ -430,10 +430,70 @@ const removePlayer = (tier: TierName, index: number) => {
   }
 }
 
+const bgImageUrl = ref('/images/pb-cra.jpg')
+const isUploadingBg = ref(false)
+const bgFileInput = ref<HTMLInputElement | null>(null)
+
+const loadBgImage = async () => {
+  try {
+    const res = await $fetch<{ url: string }>('/api/settings/bg')
+    if (res?.url) bgImageUrl.value = res.url
+  } catch {
+    // keep default
+  }
+}
+
+const compressImageToDataUrl = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => {
+        const maxWidth = 1200
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('Canvas not supported'))
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.onerror = () => reject(new Error('Invalid image'))
+      img.src = String(reader.result)
+    }
+    reader.onerror = () => reject(new Error('Failed to read file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+const handleBgUpload = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  isUploadingBg.value = true
+  try {
+    const dataUrl = await compressImageToDataUrl(file)
+    const res = await $fetch<{ url: string }>('/api/settings/bg', {
+      method: 'PUT',
+      body: { dataUrl },
+    })
+    if (res?.url) bgImageUrl.value = res.url
+  } catch (err) {
+    console.error('Failed to upload background:', err)
+    window.alert('Gagal mengunggah gambar. Pastikan file berupa gambar yang valid.')
+  } finally {
+    isUploadingBg.value = false
+    input.value = ''
+  }
+}
+
 onMounted(() => {
   if (import.meta.client && sessionStorage.getItem(UNLOCKED_SESSION_KEY) === '1') {
     isUnlocked.value = true
   }
+  loadBgImage()
   fetchSessions()
 })
 </script>
@@ -447,7 +507,7 @@ onMounted(() => {
     <div class="w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
       <div class="relative h-52 w-full bg-slate-100">
         <img
-          src="/images/pb-cra.jpg"
+          :src="bgImageUrl"
           alt="PB CRA"
           class="h-full w-full object-cover"
         />
@@ -552,6 +612,41 @@ onMounted(() => {
 
     <!-- Master Data Tab -->
     <main v-if="activeTab === 'master'" class="mx-auto max-w-4xl space-y-6 px-4 py-6">
+      <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <img
+              :src="bgImageUrl"
+              alt="Foto Login"
+              class="h-12 w-20 rounded-lg border border-slate-200 object-cover"
+            />
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">Foto Halaman Login</h2>
+              <p class="text-xs text-slate-500">
+                Gambar lama otomatis terhapus saat diganti.
+              </p>
+            </div>
+          </div>
+          <div>
+            <input
+              ref="bgFileInput"
+              type="file"
+              accept="image/*"
+              class="hidden"
+              @change="handleBgUpload"
+            />
+            <button
+              type="button"
+              :disabled="isUploadingBg"
+              class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition"
+              @click="bgFileInput?.click()"
+            >
+              {{ isUploadingBg ? 'Mengunggah...' : 'Ganti Foto' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 class="mb-1 text-base font-semibold text-slate-800">Master Klasifikasi & Pemain</h2>
         <p class="mb-4 text-xs text-slate-500">

@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "mongoose": "^8.9.0",
-    "nuxt": "^3.14.159"
+    "nuxt": "^4.7.1"
   },
   "devDependencies": {
     "@nuxtjs/tailwindcss": "^6.12.2",

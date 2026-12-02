@@ -565,7 +565,7 @@ onMounted(() => {
 
   <div v-else class="min-h-screen bg-[#F7F9FC] text-slate-900 antialiased">
     <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
         <div class="flex items-center gap-3">
           <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-[11px] font-bold tracking-tight text-white">
             CRA
@@ -600,7 +600,7 @@ onMounted(() => {
           >
             Master Data
           </button>
-          <div class="mx-1 h-4 w-px bg-slate-200" />
+          <div class="mx-1 hidden h-4 w-px bg-slate-200 sm:block" />
           <button
             type="button"
             class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
@@ -671,16 +671,16 @@ onMounted(() => {
         <p class="mb-4 text-xs text-slate-500">
           Atur daftar tingkat permainan dan pemain tetap di sini. Data ini bisa di-copy saat membuat New Session.
         </p>
-        <form class="flex gap-2" @submit.prevent="addMasterTier">
+        <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="addMasterTier">
           <input
             v-model="newTierName"
             type="text"
             placeholder="Tambah klasifikasi baru (misal: Pemula)..."
-            class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            class="w-full flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
           />
           <button
             type="submit"
-            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition"
+            class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition sm:w-auto"
           >
             + Tambah Klasifikasi
           </button>
@@ -692,19 +692,19 @@ onMounted(() => {
         :key="group.tier"
         class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
       >
-        <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-          <div class="flex items-center gap-2">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <div class="flex min-w-0 flex-1 items-center gap-2">
             <input
               v-model="group.tier"
               type="text"
-              class="rounded border border-transparent px-1.5 py-0.5 text-base font-bold text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none"
+              class="min-w-0 flex-1 rounded border border-transparent px-1.5 py-0.5 text-base font-bold text-slate-800 hover:border-slate-300 focus:border-blue-500 focus:outline-none sm:flex-none"
               @change="saveMasterToStorage"
             />
-            <span class="text-xs text-slate-500">({{ group.players.length }} pemain)</span>
+            <span class="shrink-0 text-xs text-slate-500">({{ group.players.length }} pemain)</span>
           </div>
           <button
             type="button"
-            class="rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+            class="shrink-0 rounded px-2 py-1 text-xs text-red-600 hover:bg-red-50"
             @click="removeMasterTier(gIdx)"
           >
             Hapus Klasifikasi
@@ -759,16 +759,16 @@ onMounted(() => {
         <p class="mb-3 text-xs text-slate-500">
           Ubah password untuk membuka aplikasi (default: <code class="rounded bg-slate-100 px-1 py-0.5">pbcra</code>).
         </p>
-        <form class="flex gap-2" @submit.prevent="updateMasterPassword">
+        <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="updateMasterPassword">
           <input
             v-model="newMasterPassword"
             type="password"
             placeholder="Password baru..."
-            class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            class="w-full flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
           />
           <button
             type="submit"
-            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition"
+            class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition sm:w-auto"
           >
             Update Password
           </button>

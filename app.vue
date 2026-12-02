@@ -566,7 +566,11 @@ onMounted(() => {
   <div v-else class="min-h-screen bg-[#F7F9FC] text-slate-900 antialiased">
     <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-5 sm:py-3.5">
-        <div class="flex items-center gap-3">
+        <button
+          type="button"
+          class="flex items-center gap-3 text-left transition hover:opacity-80"
+          @click="activeTab = 'session'"
+        >
           <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-[11px] font-bold tracking-tight text-white">
             CRA
           </div>
@@ -574,7 +578,7 @@ onMounted(() => {
             <h1 class="text-base font-semibold tracking-tight text-slate-900">PB CRA</h1>
             <p class="text-[11px] text-slate-400">Patungan Badminton</p>
           </div>
-        </div>
+        </button>
         <div class="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
